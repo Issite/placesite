@@ -151,9 +151,9 @@ def test_composite_preserves_aspect_ratio_for_one_sided_absolute_size(
     user,
     monkeypatch,
 ):
-    """A single absolute dimension should preserve the source aspect ratio."""
+    \"\"\"A single absolute dimension should preserve the source aspect ratio.\"\"\"
     def download_wide_image(_image_url: str):
-        """Return a wide PNG so resize behavior can be verified."""
+        \"\"\"Return a wide PNG so resize behavior can be verified.\"\"\"
         return make_png_bytes(size=(4, 2)), "image/png"
 
     monkeypatch.setattr("placesite.routes.download_image", download_wide_image)
@@ -222,9 +222,9 @@ def test_composite_preserves_aspect_ratio_for_one_sided_relative_size(
     user,
     monkeypatch,
 ):
-    """A single relative dimension should preserve the source aspect ratio."""
+    \"\"\"A single relative dimension should preserve the source aspect ratio.\"\"\"
     def download_wide_image(_image_url: str):
-        """Return a wide PNG so relative resize behavior can be verified."""
+        \"\"\"Return a wide PNG so relative resize behavior can be verified.\"\"\"
         return make_png_bytes(size=(4, 2)), "image/png"
 
     monkeypatch.setattr("placesite.routes.download_image", download_wide_image)
