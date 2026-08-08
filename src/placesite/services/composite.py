@@ -5,6 +5,12 @@ from typing import TYPE_CHECKING, Iterable
 
 from PIL import Image
 
+import os
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+load_dotenv(ROOT / ".env")
+
 if TYPE_CHECKING:
     from flask import Flask
     from ..models import ImageEntry
@@ -97,26 +103,22 @@ def _target_size(
 
 
 def refresh_composite(app: "Flask", images: Iterable["ImageEntry"]) -> Path:
-    """Build and save a composite image from ordered image entries.
-
-    Given a Flask app and an iterable of `ImageEntry` objects (ordered), this
-    function loads each entry's image, resizes it according to entry sizing
-    rules, pastes them into a single RGBA canvas at their configured
-    positions, writes the `latest.png` file under the composite folder, and
-    returns the `Path` to the written file.
-    """
+    """Build and save a composite image from ordered image entries."""
     output_path = composite_path(app)
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     entries = list(images)
+    canvas = Image.new(
+        "RGBA",
+        (int(os.environ["COMPOSITE_WIDTH"]), int(os.environ["COMPOSITE_HEIGHT"])),
+        (255, 255, 255, 255),
+    )
+
     if not entries:
-        canvas = Image.new("RGBA", (1, 1), (0, 0, 0, 0))
         canvas.save(output_path, format="PNG")
         return output_path
 
     prepared: list[tuple[object, Image.Image, int, int]] = []
-    max_width = 1
-    max_height = 1
 
     for entry in entries:
         with Image.open(entry.file_path) as source_image:
@@ -125,12 +127,10 @@ def refresh_composite(app: "Flask", images: Iterable["ImageEntry"]) -> Path:
             if (target_width, target_height) != converted.size:
                 converted = converted.resize((target_width, target_height))
             prepared.append((entry, converted, target_width, target_height))
-            max_width = max(max_width, entry.xpos + target_width)
-            max_height = max(max_height, entry.ypos + target_height)
 
-    canvas = Image.new("RGBA", (max_width, max_height), (0, 0, 0, 0))
     for entry, prepared_image, _, _ in prepared:
         canvas.paste(prepared_image, (entry.xpos, entry.ypos), prepared_image)
 
     canvas.save(output_path, format="PNG")
     return output_path
+

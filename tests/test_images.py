@@ -138,10 +138,10 @@ def test_composite_places_images_at_top_left_corner(
 
     composite = read_composite_image(app)
 
-    assert composite.size == (6, 7)
+    assert composite.size == (1920, 1080)
     assert composite.getpixel((2, 3)) == (255, 0, 0, 255)
-    assert composite.getpixel((1, 3)) == (0, 0, 0, 0)
-    assert composite.getpixel((2, 2)) == (0, 0, 0, 0)
+    assert composite.getpixel((1, 3)) == (255, 255, 255, 255)
+    assert composite.getpixel((2, 2)) == (255, 255, 255, 255)
 
 
 def test_composite_preserves_aspect_ratio_for_one_sided_absolute_size(
@@ -209,8 +209,9 @@ def test_composite_stretches_when_both_absolute_dimensions_are_set(
 
     composite = read_composite_image(app)
 
-    assert composite.size == (8, 10)
+    assert composite.size == (1920, 1080)
     assert composite.getpixel((7, 9)) == (255, 0, 0, 255)
+    assert composite.getpixel((8, 9)) == (255, 255, 255, 255)
 
 
 def test_composite_preserves_aspect_ratio_for_one_sided_relative_size(
@@ -332,9 +333,16 @@ def test_root_serves_latest_composite(
     response = client.get("/")
 
     assert response.status_code == 200
-    assert response.mimetype == "image/png"
+    assert response.mimetype == "text/html"
+    assert "<img" in response.get_data(as_text=True)
+    assert "/composite.png" in response.get_data(as_text=True)
     assert user.username == "tester"
     assert composite_path(app).exists()
+
+    image_response = client.get("/composite.png")
+
+    assert image_response.status_code == 200
+    assert image_response.mimetype == "image/png"
 
 
 def test_missing_api_key_rejected(client):

@@ -1,10 +1,12 @@
+"Test"
+
 from __future__ import annotations
 
 import importlib
 import os
 from pathlib import Path
 
-from flask import Flask, abort, send_file
+from flask import Flask, Response, abort, send_file
 
 from .config import DefaultConfig
 from .extensions import db
@@ -56,11 +58,45 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     @app.get("/")
     def index() -> object:
-        """Serve the latest composite PNG image from the composite folder.
+        """Serve an HTML page that displays the latest composite image."""
+        html = """<!DOCTYPE html>
+    <html lang="en">
+    <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PlaceSite</title>
+    <style>
+        html, body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        background: #ffffff;
+        overflow: hidden;
+        }
+        body {
+        display: flex;
+        align-items: stretch;
+        justify-content: center;
+        }
+        img {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+        object-fit: cover;
+        background: #ffffff;
+        }
+    </style>
+    </head>
+    <body>
+    <img src="/composite.png" alt="Latest composite">
+    </body>
+    </html>
+    """
+        return Response(html, mimetype="text/html")
 
-        Returns a Flask response containing the PNG image or raises a 404
-        if no composite has been generated yet.
-        """
+    @app.get("/composite.png")
+    def composite_image() -> object:
+        """Serve the latest composite PNG image from the composite folder."""
         image_file = composite_path(app)
         if not image_file.exists():
             abort(404, description="No composite has been generated yet.")
