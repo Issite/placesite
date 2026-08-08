@@ -93,3 +93,16 @@ Run tests with:
 ```bash
 python -m pytest
 ```
+
+## Standalone submit script
+
+You can post an image URL without installing any extra packages by using the
+included stdlib script:
+
+```bash
+export PLACESITE_API_KEY=your-api-key
+python post_image.py https://example.com/image.png --xpos 0 --ypos 0
+```
+
+The endpoint defaults to `http://127.0.0.1:5000/images`, but you can override
+it with `--endpoint` or `PLACESITE_ENDPOINT`.
