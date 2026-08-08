@@ -19,24 +19,81 @@ def composite_path(app: "Flask") -> Path:
     return Path(app.config["COMPOSITE_FOLDER"]) / "latest.png"
 
 
-def _target_size(entry: "ImageEntry", source_size: tuple[int, int]) -> tuple[int, int]:
-    """Compute the target width and height for an image entry.
-
-    Considers explicit `width`/`height`, absolute values, and relative
-    fractions based on `relative_width`/`relative_height`. Returns a tuple
-    `(width, height)` that is at least 1 in each dimension.
-    """
+def _resolve_pixel_size(
+    width: int | None,
+    height: int | None,
+    source_size: tuple[int, int],
+) -> tuple[int, int] | None:
+    """Resolve pixel dimensions while preserving aspect ratio when needed."""
     source_width, source_height = source_size
 
-    width = entry.width if entry.width is not None else entry.absolute_width
-    height = entry.height if entry.height is not None else entry.absolute_height
+    if width is None and height is None:
+        return None
+    if width is None:
+        assert height is not None
+        width = max(1, round(height * source_width / source_height))
+    elif height is None:
+        height = max(1, round(width * source_height / source_width))
 
-    if entry.relative_width is not None:
-        width = max(1, round(source_width * entry.relative_width))
-    if entry.relative_height is not None:
-        height = max(1, round(source_height * entry.relative_height))
+    return max(1, width), max(1, height)
 
-    return width or source_width, height or source_height
+
+def _resolve_relative_size(
+    relative_width: float | None,
+    relative_height: float | None,
+    source_size: tuple[int, int],
+) -> tuple[int, int] | None:
+    """Resolve scale factors while preserving aspect ratio when needed."""
+    source_width, source_height = source_size
+
+    if relative_width is None and relative_height is None:
+        return None
+
+    scale = relative_width if relative_width is not None else relative_height
+    assert scale is not None
+    width = max(1, round(source_width * scale))
+    height = max(1, round(source_height * scale))
+
+    if relative_width is not None and relative_height is not None:
+        width = max(1, round(source_width * relative_width))
+        height = max(1, round(source_height * relative_height))
+
+    return width, height
+
+
+def _target_size(
+    entry: "ImageEntry",
+    source_size: tuple[int, int],
+) -> tuple[int, int]:
+    """Compute the target width and height for an image entry.
+
+    Size fields are resolved in priority order: `width`/`height`, then
+    `absolute_width`/`absolute_height`, then `relative_width`/
+    `relative_height`. When only one dimension is provided in a pair, the
+    missing side is derived from the source image's aspect ratio. When both are
+    provided, the image is stretched to the requested size.
+    """
+    target_size = _resolve_pixel_size(entry.width, entry.height, source_size)
+    if target_size is not None:
+        return target_size
+
+    target_size = _resolve_pixel_size(
+        entry.absolute_width,
+        entry.absolute_height,
+        source_size,
+    )
+    if target_size is not None:
+        return target_size
+
+    target_size = _resolve_relative_size(
+        entry.relative_width,
+        entry.relative_height,
+        source_size,
+    )
+    if target_size is not None:
+        return target_size
+
+    return source_size
 
 
 def refresh_composite(app: "Flask", images: Iterable["ImageEntry"]) -> Path:

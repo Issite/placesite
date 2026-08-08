@@ -18,9 +18,11 @@ class User(db.Model):
     images = db.relationship("ImageEntry", back_populates="user", cascade="all, delete-orphan")
 
     def set_api_key(self, api_key: str) -> None:
+        """Store a hashed version of the user's API key."""
         self.api_key_hash = generate_password_hash(api_key)
 
     def check_api_key(self, api_key: str) -> bool:
+        """Return whether `api_key` matches the stored hash."""
         return check_password_hash(self.api_key_hash, api_key)
 
 

@@ -34,12 +34,20 @@ def fake_download_image(_image_url: str):
     return make_png_bytes(), "image/png"
 
 
+def read_composite_image(app):
+    """Open the generated composite image in RGBA mode for assertions."""
+    with app.app_context():
+        with Image.open(composite_path(app)) as composite:
+            return composite.convert("RGBA")
+
+
 def test_create_image_entry_and_refreshes_composite(
     client,
     app,
     user,
     monkeypatch,
 ):
+    """Creating an image entry should persist the file and refresh the composite."""
     monkeypatch.setattr("placesite.routes.download_image", fake_download_image)
 
     response = client.post(
@@ -67,12 +75,135 @@ def test_create_image_entry_and_refreshes_composite(
         assert composite_path(app).exists()
 
 
+def test_composite_places_images_at_top_left_corner(
+    client,
+    app,
+    monkeypatch,
+):
+    """Composite output should place the first image at its configured offset."""
+    monkeypatch.setattr("placesite.routes.download_image", fake_download_image)
+
+    client.post(
+        "/images",
+        json={
+            "image_url": "https://example.com/image.png",
+            "xpos": 2,
+            "ypos": 3,
+        },
+        headers={
+            "X-API-Key": "secret-key",
+        },
+    )
+
+    composite = read_composite_image(app)
+
+    assert composite.size == (6, 7)
+    assert composite.getpixel((2, 3)) == (255, 0, 0, 255)
+    assert composite.getpixel((1, 3)) == (0, 0, 0, 0)
+    assert composite.getpixel((2, 2)) == (0, 0, 0, 0)
+
+
+def test_composite_preserves_aspect_ratio_for_one_sided_absolute_size(
+    client,
+    app,
+    monkeypatch,
+):
+    """A single absolute dimension should preserve the source aspect ratio."""
+    def download_wide_image(_image_url: str):
+        """Return a wide PNG so resize behavior can be verified."""
+        return make_png_bytes(size=(4, 2)), "image/png"
+
+    monkeypatch.setattr("placesite.routes.download_image", download_wide_image)
+
+    client.post(
+        "/images",
+        json={
+            "image_url": "https://example.com/image.png",
+            "xpos": 0,
+            "ypos": 0,
+            "absolute_width": 8,
+        },
+        headers={
+            "X-API-Key": "secret-key",
+        },
+    )
+
+    composite = read_composite_image(app)
+
+    assert composite.size == (8, 4)
+    assert composite.getpixel((7, 3)) == (255, 0, 0, 255)
+
+
+def test_composite_stretches_when_both_absolute_dimensions_are_set(
+    client,
+    app,
+    monkeypatch,
+):
+    """Two absolute dimensions should force the image to stretch."""
+    def download_wide_image(_image_url: str):
+        """Return a wide PNG so stretch behavior can be verified."""
+        return make_png_bytes(size=(4, 2)), "image/png"
+
+    monkeypatch.setattr("placesite.routes.download_image", download_wide_image)
+
+    client.post(
+        "/images",
+        json={
+            "image_url": "https://example.com/image.png",
+            "xpos": 0,
+            "ypos": 0,
+            "absolute_width": 8,
+            "absolute_height": 10,
+        },
+        headers={
+            "X-API-Key": "secret-key",
+        },
+    )
+
+    composite = read_composite_image(app)
+
+    assert composite.size == (8, 10)
+    assert composite.getpixel((7, 9)) == (255, 0, 0, 255)
+
+
+def test_composite_preserves_aspect_ratio_for_one_sided_relative_size(
+    client,
+    app,
+    monkeypatch,
+):
+    """A single relative dimension should preserve the source aspect ratio."""
+    def download_wide_image(_image_url: str):
+        """Return a wide PNG so relative resize behavior can be verified."""
+        return make_png_bytes(size=(4, 2)), "image/png"
+
+    monkeypatch.setattr("placesite.routes.download_image", download_wide_image)
+
+    client.post(
+        "/images",
+        json={
+            "image_url": "https://example.com/image.png",
+            "xpos": 0,
+            "ypos": 0,
+            "relative_width": 2.0,
+        },
+        headers={
+            "X-API-Key": "secret-key",
+        },
+    )
+
+    composite = read_composite_image(app)
+
+    assert composite.size == (8, 4)
+    assert composite.getpixel((7, 3)) == (255, 0, 0, 255)
+
+
 def test_create_image_entry_orders_composite_by_sequence_id(
     client,
     app,
     user,
     monkeypatch,
 ):
+    """Composite refresh should process image entries in ID order."""
     timestamps = iter(
         [
             datetime(2026, 8, 7, 12, 0, tzinfo=timezone.utc),
@@ -82,16 +213,21 @@ def test_create_image_entry_orders_composite_by_sequence_id(
     captured_ids: list[int] = []
 
     class FrozenDateTime:
+        """Freeze `datetime.now` so IDs can be assigned deterministically."""
+
         @staticmethod
         def now(_tz=None):
+            """Return the next frozen timestamp from the test sequence."""
             return next(timestamps)
 
     def fake_refresh_composite(_app, images):
+        """Capture the image IDs used to regenerate the composite."""
         captured_ids[:] = [entry.id for entry in images]
         return composite_path(app)
 
     monkeypatch.setattr("placesite.models.datetime", FrozenDateTime)
-    monkeypatch.setattr("placesite.routes.refresh_composite", fake_refresh_composite)
+    refresh_composite_target = "placesite.routes.refresh_composite"
+    monkeypatch.setattr(refresh_composite_target, fake_refresh_composite)
     monkeypatch.setattr("placesite.routes.download_image", fake_download_image)
 
     first_response = client.post(
@@ -128,6 +264,7 @@ def test_root_serves_latest_composite(
     user,
     monkeypatch,
 ):
+    """The root route should serve the generated composite image."""
     monkeypatch.setattr("placesite.routes.download_image", fake_download_image)
 
     client.post(
@@ -151,6 +288,7 @@ def test_root_serves_latest_composite(
 
 
 def test_missing_api_key_rejected(client):
+    """Requests without an API key should be rejected with 401."""
     response = client.post(
         "/images",
         json={
