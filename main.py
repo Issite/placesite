@@ -5,8 +5,13 @@ import os
 import sys
 from pathlib import Path
 
-# Ensure `src` is on sys.path so the `placesite` package can be imported
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
 ROOT = Path(__file__).resolve().parent
+load_dotenv(ROOT / ".env")
+
+# Ensure `src` is on sys.path so the `placesite` package can be imported
 SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))

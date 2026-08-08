@@ -43,7 +43,7 @@ Creates a new image entry and queues it for inclusion in the composite.
 
 #### Request body
 
-- For JSON submissions:
+For JSON submissions:
 - image_url: URL of the image to download
 - xpos: horizontal position of the image in the composite
 - ypos: vertical position of the image in the composite
@@ -54,7 +54,8 @@ Creates a new image entry and queues it for inclusion in the composite.
 - absolute_width: optional absolute width value
 - absolute_height: optional absolute height value
 
-- For multipart form submissions:
+
+For multipart form submissions:
 - image: uploaded image file
 - xpos: horizontal position of the image in the composite
 - ypos: vertical position of the image in the composite
@@ -112,11 +113,14 @@ source .venv/bin/activate
 # install dependencies (use your preferred method)
 pip install -e .
 
-# run the application (port default: 5000)
-export FLASK_DEBUG=1
-export PORT=5000
+# set up configuration (copy from example)
+cp .env.example .env
+
+# run the application
 python main.py
 ```
+
+The `.env` file is untracked and contains local configuration like `FLASK_DEBUG`, `PORT`, `ADMIN_API_KEY`, and database settings. See `.env.example` for available variables.
 
 Run tests with:
 
@@ -130,14 +134,14 @@ You can either upload a local image file or post an image URL without
 installing any extra packages by using the included stdlib script:
 
 ```bash
-export PLACESITE_API_KEY=your-api-key
 python post_image.py ./example.png --xpos 0 --ypos 0
 ```
 
+The script reads `PLACESITE_API_KEY` from your `.env` file (or environment).
 If you still want the old URL flow, pass a URL or use `--image-url`.
 
 The endpoint defaults to `http://127.0.0.1:5000/images`, but you can override
-it with `--endpoint` or `PLACESITE_ENDPOINT`.
+it with `--endpoint` or `PLACESITE_ENDPOINT` in your `.env`.
 
 ## Standalone admin script
 
@@ -145,7 +149,6 @@ The admin CLI talks to the admin endpoints on the running app and uses the
 `X-Admin-Key` header.
 
 ```bash
-export PLACESITE_ADMIN_KEY=admin-secret
 python admin.py list-users
 python admin.py create-user alice
 python admin.py get-user alice
@@ -153,5 +156,6 @@ python admin.py revoke-key alice
 python admin.py delete-user alice
 ```
 
+The script reads `PLACESITE_ADMIN_KEY` from your `.env` file (or environment).
 The script defaults to `http://127.0.0.1:5000`, and you can override that with
-`--base-url` or `PLACESITE_ADMIN_ENDPOINT`.
+`--base-url` or `PLACESITE_ADMIN_ENDPOINT` in your `.env`.

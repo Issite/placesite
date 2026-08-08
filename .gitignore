@@ -12,6 +12,7 @@ ENV/
 instance/
 uploads/
 composites/
+.env
 
 # OS
 .DS_Store

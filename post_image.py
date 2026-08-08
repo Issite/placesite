@@ -11,6 +11,12 @@ from urllib.parse import urlparse
 from urllib import error, request
 import uuid
 
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+ROOT = Path(__file__).resolve().parent
+load_dotenv(ROOT / ".env")
+
 
 def _is_url(value: str) -> bool:
     parsed = urlparse(value)

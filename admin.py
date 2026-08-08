@@ -6,9 +6,16 @@ import json
 import os
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 from urllib import error, request
 from urllib.parse import urljoin
+
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+ROOT = Path(__file__).resolve().parent
+load_dotenv(ROOT / ".env")
 
 
 @dataclass(slots=True)
