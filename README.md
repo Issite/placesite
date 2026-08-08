@@ -69,3 +69,27 @@ When the public page is visited, the application:
 4. Serves the cached composite to visitors.
 
 This approach avoids recomputing the full composition on every request.
+
+## Running locally
+
+Create and activate a virtual environment, install dependencies, then run the app:
+
+```bash
+# optional: create venv
+python -m venv .venv
+source .venv/bin/activate
+
+# install dependencies (use your preferred method)
+pip install -e .
+
+# run the application (port default: 5000)
+export FLASK_DEBUG=1
+export PORT=5000
+python main.py
+```
+
+Run tests with:
+
+```bash
+python -m pytest
+```
