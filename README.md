@@ -1,0 +1,71 @@
+# PlaceSite
+
+PlaceSite is a Flask-based image composition app that lets authorized users submit images for inclusion in a public timeline-style collage. Each submission includes an image URL plus placement coordinates and optional dimensions, and the application stores the downloaded image file for later composition.
+
+## Overview
+
+The project has two main behaviors:
+
+- Public viewing: visitors can view the latest composite image, which is generated from all submitted images in chronological order.
+- Restricted posting: only registered users with valid API keys can submit new image entries.
+
+This design keeps the public experience fast by rendering and saving a final composite image file that can be served quickly to visitors.
+
+## Core Features
+
+- POST endpoint for submitting image placement data
+- API key-based authentication for authorized users
+- Image downloading and persistent storage on disk
+- Metadata storage in the database for each uploaded image
+- Chronological composition of all images into a single final image
+- Cached composite output for fast public rendering
+
+## API Endpoint
+
+### POST /images
+
+Creates a new image entry and queues it for inclusion in the composite.
+
+#### Request body
+
+- image_url: URL of the image to download
+- xpos: horizontal position of the image in the composite
+- ypos: vertical position of the image in the composite
+- width: optional width override (relative or absolute depending on your implementation)
+- height: optional height override (relative or absolute depending on your implementation)
+- relative_width: optional relative width value
+- relative_height: optional relative height value
+- absolute_width: optional absolute width value
+- absolute_height: optional absolute height value
+
+#### Authentication
+
+Requests must include a valid API key associated with a user in the database.
+
+#### Behavior
+
+1. Validate the API key against an existing user record.
+2. Download the image from the provided URL.
+3. Save the image file to storage.
+4. Record the image metadata and file path in the database.
+5. Allow the image to be included in future composite renders.
+
+## Data Model
+
+The app typically uses two related data stores:
+
+- Users table: stores user accounts and API keys
+- Images table: stores image metadata, placement values, file path, and timestamp
+
+The image file itself is stored on disk, while the database tracks the reference and associated placement details.
+
+## Public Composite View
+
+When the public page is visited, the application:
+
+1. Loads all stored images in chronological order.
+2. Composites them onto a single output image.
+3. Saves the result to a file.
+4. Serves the cached composite to visitors.
+
+This approach avoids recomputing the full composition on every request.
