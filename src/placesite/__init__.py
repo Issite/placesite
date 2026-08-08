@@ -66,25 +66,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>PlaceSite</title>
     <style>
-        html, body {
-        margin: 0;
-        width: 100%;
-        height: 100%;
-        background: #ffffff;
-        overflow: hidden;
-        }
-        body {
-        display: flex;
-        align-items: stretch;
-        justify-content: center;
-        }
-        img {
-        display: block;
-        width: 100vw;
-        height: 100vh;
-        object-fit: cover;
-        background: #ffffff;
-        }
+        html, body { margin: 0; width: 100%; height: 100%; background: #ffffff; overflow-x: auto; overflow-y: hidden; } body { display: flex; align-items: center; justify-content: flex-start; } img { display: block; height: 100vh; width: auto; max-width: none; flex-shrink: 0; }
     </style>
     </head>
     <body>

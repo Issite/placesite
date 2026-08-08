@@ -4,18 +4,14 @@ from __future__ import annotations
 import argparse
 import json
 import mimetypes
-import os
 import sys
 from pathlib import Path
 from urllib.parse import urlparse
 from urllib import error, request
 import uuid
 
-from dotenv import load_dotenv
-
-# Load environment variables from .env file
-ROOT = Path(__file__).resolve().parent
-load_dotenv(ROOT / ".env")
+PLACESITE_ENDPOINT = "change-me"
+PLACESITE_API_KEY = "change-me"
 
 
 def _is_url(value: str) -> bool:
@@ -73,12 +69,12 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--endpoint",
-        default=os.environ.get("PLACESITE_ENDPOINT", "http://127.0.0.1:5000/images"),
+        default=PLACESITE_ENDPOINT,
         help="Target API endpoint (default: %(default)s)",
     )
     parser.add_argument(
         "--api-key",
-        default=os.environ.get("PLACESITE_API_KEY"),
+        default=PLACESITE_API_KEY,
         help="API key for X-API-Key authentication (or set PLACESITE_API_KEY)",
     )
     parser.add_argument("--file", dest="file_path", help="Local image file to upload")

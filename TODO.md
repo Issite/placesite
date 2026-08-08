@@ -1,0 +1,1 @@
+- Add admin endpoint for force recomposite/deletion of old composite images
