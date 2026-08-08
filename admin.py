@@ -170,7 +170,7 @@ def main() -> int:
             result = _request_json(
                 "GET",
                 args.base_url,
-                "/admin/users",
+                "/users",
                 args.admin_key,
             )
         elif args.command == "create-user":
@@ -180,7 +180,7 @@ def main() -> int:
             result = _request_json(
                 "POST",
                 args.base_url,
-                "/admin/users",
+                "/users",
                 args.admin_key,
                 payload,
             )
@@ -188,28 +188,28 @@ def main() -> int:
             result = _request_json(
                 "GET",
                 args.base_url,
-                f"/admin/users/{args.identifier}",
+                f"/users/{args.identifier}",
                 args.admin_key,
             )
         elif args.command == "delete-user":
             result = _request_json(
                 "DELETE",
                 args.base_url,
-                f"/admin/users/{args.identifier}",
+                f"/users/{args.identifier}",
                 args.admin_key,
             )
         elif args.command == "get-key":
             result = _request_json(
                 "GET",
                 args.base_url,
-                f"/admin/users/{args.identifier}/key",
+                f"/users/{args.identifier}/key",
                 args.admin_key,
             )
         elif args.command == "revoke-key":
             result = _request_json(
                 "DELETE",
                 args.base_url,
-                f"/admin/users/{args.identifier}/key",
+                f"/users/{args.identifier}/key",
                 args.admin_key,
             )
         else:
