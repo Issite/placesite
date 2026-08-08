@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from io import BytesIO
+from datetime import datetime, timezone
 from pathlib import Path
 
 from PIL import Image
@@ -64,6 +65,61 @@ def test_create_image_entry_and_refreshes_composite(
         assert entry.ypos == 3
         assert Path(entry.file_path).exists()
         assert composite_path(app).exists()
+
+
+def test_create_image_entry_orders_composite_by_sequence_id(
+    client,
+    app,
+    user,
+    monkeypatch,
+):
+    timestamps = iter(
+        [
+            datetime(2026, 8, 7, 12, 0, tzinfo=timezone.utc),
+            datetime(2026, 8, 7, 11, 59, tzinfo=timezone.utc),
+        ]
+    )
+    captured_ids: list[int] = []
+
+    class FrozenDateTime:
+        @staticmethod
+        def now(_tz=None):
+            return next(timestamps)
+
+    def fake_refresh_composite(_app, images):
+        captured_ids[:] = [entry.id for entry in images]
+        return composite_path(app)
+
+    monkeypatch.setattr("placesite.models.datetime", FrozenDateTime)
+    monkeypatch.setattr("placesite.routes.refresh_composite", fake_refresh_composite)
+    monkeypatch.setattr("placesite.routes.download_image", fake_download_image)
+
+    first_response = client.post(
+        "/images",
+        json={
+            "image_url": "https://example.com/first.png",
+            "xpos": 0,
+            "ypos": 0,
+        },
+        headers={
+            "X-API-Key": "secret-key",
+        },
+    )
+    second_response = client.post(
+        "/images",
+        json={
+            "image_url": "https://example.com/second.png",
+            "xpos": 1,
+            "ypos": 1,
+        },
+        headers={
+            "X-API-Key": "secret-key",
+        },
+    )
+
+    assert first_response.status_code == 201
+    assert second_response.status_code == 201
+    assert captured_ids == [1, 2]
 
 
 def test_root_serves_latest_composite(

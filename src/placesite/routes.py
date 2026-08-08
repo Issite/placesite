@@ -127,10 +127,7 @@ def create_image_entry() -> tuple[dict, int]:
     db.session.add(image_entry)
     db.session.commit()
 
-    images = ImageEntry.query.order_by(
-        ImageEntry.created_at.asc(),
-        ImageEntry.id.asc(),
-    ).all()
+    images = ImageEntry.query.order_by(ImageEntry.id.asc()).all()
     composite_file = refresh_composite(current_app, images)
 
     return (
