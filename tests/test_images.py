@@ -14,6 +14,11 @@ def make_png_bytes(
     color: tuple[int, int, int, int] = (255, 0, 0, 255),
     size: tuple[int, int] = (4, 4),
 ) -> bytes:
+    """Create a small in-memory PNG image and return its bytes.
+
+    Useful for tests that need predictable image content without network
+    access.
+    """
     image = Image.new("RGBA", size, color)
     buffer = BytesIO()
     image.save(buffer, format="PNG")
@@ -21,6 +26,10 @@ def make_png_bytes(
 
 
 def fake_download_image(_image_url: str):
+    """A test replacement for `download_image` that returns a PNG payload.
+
+    Ignores the input URL and returns a small red PNG and the MIME type.
+    """
     return make_png_bytes(), "image/png"
 
 

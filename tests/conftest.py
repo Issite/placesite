@@ -11,6 +11,11 @@ from placesite.models import User
 
 @pytest.fixture(name="app")
 def flask_app_fixture(tmp_path: Path):
+    """Pytest fixture that creates a Flask app configured for testing.
+
+    Sets up temporary instance, uploads, and composite directories and an
+    in-memory SQLite database for isolated tests.
+    """
     instance_dir = tmp_path / "instance"
     upload_dir = tmp_path / "uploads"
     composite_dir = tmp_path / "composites"
@@ -39,11 +44,16 @@ def flask_app_fixture(tmp_path: Path):
 
 @pytest.fixture()
 def client(app):
+    """Return a test client for the Flask application fixture."""
     return app.test_client()
 
 
 @pytest.fixture()
 def user(app):
+    """Provide a test `User` account with a preset API key.
+
+    Yields the created user and ensures database cleanup after the test.
+    """
     with app.app_context():
         account = User(username="tester")
         account.set_api_key("secret-key")

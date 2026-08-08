@@ -15,6 +15,11 @@ from placesite import create_app  # type: ignore
 
 
 def main() -> None:
+    """Create the Flask app and run the development server.
+
+    Reads configuration from environment variables (PORT and FLASK_DEBUG)
+    and starts the Flask development server bound to 0.0.0.0.
+    """
     app = create_app()
     port = int(os.environ.get("PORT", "5000"))
     debug = os.environ.get("FLASK_DEBUG", "0") in ("1", "true", "True")

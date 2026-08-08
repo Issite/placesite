@@ -12,6 +12,12 @@ api = Blueprint("api", __name__)
 
 
 def _load_api_key() -> str | None:
+    """Extract an API key from request headers.
+
+    Looks for `X-API-Key` header first, then an `Authorization: Bearer <key>`
+    header and returns the key string if present. Returns `None` when no key
+    is found.
+    """
     header_value = request.headers.get("X-API-Key")
     if header_value:
         return header_value.strip()
@@ -22,6 +28,11 @@ def _load_api_key() -> str | None:
 
 
 def _require_user() -> User:
+    """Validate the request API key and return the matching `User`.
+
+    If no API key is provided or no user matches the provided key, aborts the
+    request with a 401 error.
+    """
     api_key = _load_api_key()
     if not api_key:
         abort(401, description="Missing API key.")
@@ -38,6 +49,11 @@ def _coerce_int_field(
     field_name: str,
     required: bool = False,
 ) -> int | None:
+    """Read and coerce an integer field from a JSON payload.
+
+    If `required` is True and the field is missing, abort with 400. If the
+    value cannot be converted to `int`, abort with 400.
+    """
     value = payload.get(field_name)
     if value is None:
         if required:
@@ -50,6 +66,11 @@ def _coerce_int_field(
 
 
 def _coerce_float_field(payload: dict, field_name: str) -> float | None:
+    """Read and coerce a numeric (float) field from a JSON payload.
+
+    Returns `None` when the field is missing. Aborts with 400 if conversion
+    to `float` fails.
+    """
     value = payload.get(field_name)
     if value is None:
         return None
@@ -61,6 +82,13 @@ def _coerce_float_field(payload: dict, field_name: str) -> float | None:
 
 @api.post("/images")
 def create_image_entry() -> tuple[dict, int]:
+    """Create a new ImageEntry from a JSON payload and refresh composite.
+
+    Expects JSON containing `image_url`, `xpos`, `ypos` and optional sizing
+    fields. Downloads the image, saves it to the upload folder, creates a
+    database entry, regenerates the composite, and returns the created
+    resource representation with HTTP 201.
+    """
     user = _require_user()
     payload = request.get_json(silent=True) or {}
 
@@ -118,6 +146,11 @@ def create_image_entry() -> tuple[dict, int]:
 
 @api.get("/composite")
 def latest_composite() -> object:
+    """Return the most recently generated composite image.
+
+    Serves the `latest.png` file from the configured composite folder or
+    returns a 404 when none exists.
+    """
     image_file = composite_path(current_app)
     if not image_file.exists():
         abort(404, description="No composite has been generated yet.")

@@ -13,6 +13,13 @@ from .services.composite import composite_path
 
 
 def create_app(test_config: dict | None = None) -> Flask:
+    """Create and configure the Flask application instance.
+
+    This sets default configuration values, creates instance folders for
+    uploads and composites, initializes extensions (database), and registers
+    the API blueprint. When `test_config` is provided it overrides defaults
+    for testing.
+    """
     app = Flask(__name__, instance_relative_config=True)
 
     instance_path = Path(app.instance_path)
@@ -48,6 +55,11 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     @app.get("/")
     def index() -> object:
+        """Serve the latest composite PNG image from the composite folder.
+
+        Returns a Flask response containing the PNG image or raises a 404
+        if no composite has been generated yet.
+        """
         image_file = composite_path(app)
         if not image_file.exists():
             abort(404, description="No composite has been generated yet.")
