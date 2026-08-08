@@ -24,6 +24,7 @@ def flask_app_fixture(tmp_path: Path):
     flask_app = create_app(
         {
             "TESTING": True,
+            "ADMIN_API_KEY": "admin-secret",
             "SQLALCHEMY_DATABASE_URI": f"sqlite:///{database_path}",
             "UPLOAD_FOLDER": str(upload_dir),
             "COMPOSITE_FOLDER": str(composite_dir),

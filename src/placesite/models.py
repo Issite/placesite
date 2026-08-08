@@ -12,7 +12,7 @@ class User(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
-    api_key_hash = db.Column(db.String(255), nullable=False)
+    api_key_hash = db.Column(db.String(255), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
 
     images = db.relationship("ImageEntry", back_populates="user", cascade="all, delete-orphan")
@@ -23,7 +23,17 @@ class User(db.Model):
 
     def check_api_key(self, api_key: str) -> bool:
         """Return whether `api_key` matches the stored hash."""
+        if not self.api_key_hash:
+            return False
         return check_password_hash(self.api_key_hash, api_key)
+
+    def to_public_dict(self) -> dict:
+        """Return the user fields that are safe to expose through the API."""
+        return {
+            "id": self.id,
+            "username": self.username,
+            "created_at": self.created_at.isoformat(),
+        }
 
 
 class ImageEntry(db.Model):

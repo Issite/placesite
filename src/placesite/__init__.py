@@ -29,6 +29,7 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     app.config.from_mapping(
         SECRET_KEY=os.environ.get("SECRET_KEY", "dev"),
+        ADMIN_API_KEY=os.environ.get("ADMIN_API_KEY"),
         SQLALCHEMY_DATABASE_URI=os.environ.get(
             "DATABASE_URL",
             f"sqlite:///{database_path}",

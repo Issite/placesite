@@ -22,6 +22,21 @@ This design keeps the public experience fast by rendering and saving a final com
 
 ## API Endpoint
 
+### Admin API
+
+Admin endpoints use the `X-Admin-Key` header and the `ADMIN_API_KEY`
+application setting.
+
+- `GET /admin/users` lists all users.
+- `POST /admin/users` creates a user. The request body must include
+	`username` and may include `api_key`. When `api_key` is omitted, the server
+	generates one and returns it once in the response.
+- `GET /admin/users/<id-or-username>` returns one user.
+- `DELETE /admin/users/<id-or-username>` deletes one user.
+- `GET /admin/users/<id-or-username>/key` returns the stored API key hash.
+- `DELETE /admin/users/<id-or-username>/key` revokes the user's API key
+	without deleting the user record.
+
 ### POST /images
 
 Creates a new image entry and queues it for inclusion in the composite.
