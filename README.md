@@ -138,3 +138,20 @@ If you still want the old URL flow, pass a URL or use `--image-url`.
 
 The endpoint defaults to `http://127.0.0.1:5000/images`, but you can override
 it with `--endpoint` or `PLACESITE_ENDPOINT`.
+
+## Standalone admin script
+
+The admin CLI talks to the admin endpoints on the running app and uses the
+`X-Admin-Key` header.
+
+```bash
+export PLACESITE_ADMIN_KEY=admin-secret
+python admin.py list-users
+python admin.py create-user alice
+python admin.py get-user alice
+python admin.py revoke-key alice
+python admin.py delete-user alice
+```
+
+The script defaults to `http://127.0.0.1:5000`, and you can override that with
+`--base-url` or `PLACESITE_ADMIN_ENDPOINT`.
