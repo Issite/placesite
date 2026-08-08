@@ -1,0 +1,56 @@
+from __future__ import annotations
+
+import importlib
+import os
+from pathlib import Path
+
+from flask import Flask, abort, send_file
+
+from .config import DefaultConfig
+from .extensions import db
+from .routes import api
+from .services.composite import composite_path
+
+
+def create_app(test_config: dict | None = None) -> Flask:
+    app = Flask(__name__, instance_relative_config=True)
+
+    instance_path = Path(app.instance_path)
+    uploads_path = instance_path / "uploads"
+    composites_path = instance_path / "composites"
+    database_path = instance_path / "placesite.sqlite"
+
+    app.config.from_mapping(
+        SECRET_KEY=os.environ.get("SECRET_KEY", "dev"),
+        SQLALCHEMY_DATABASE_URI=os.environ.get(
+            "DATABASE_URL",
+            f"sqlite:///{database_path}",
+        ),
+        SQLALCHEMY_TRACK_MODIFICATIONS=False,
+        UPLOAD_FOLDER=str(uploads_path),
+        COMPOSITE_FOLDER=str(composites_path),
+    )
+    app.config.from_object(DefaultConfig)
+
+    if test_config is not None:
+        app.config.update(test_config)
+
+    uploads_path.mkdir(parents=True, exist_ok=True)
+    composites_path.mkdir(parents=True, exist_ok=True)
+
+    db.init_app(app)
+
+    with app.app_context():
+        importlib.import_module(".models", __name__)
+        db.create_all()
+
+    app.register_blueprint(api)
+
+    @app.get("/")
+    def index() -> object:
+        image_file = composite_path(app)
+        if not image_file.exists():
+            abort(404, description="No composite has been generated yet.")
+        return send_file(image_file, mimetype="image/png")
+
+    return app

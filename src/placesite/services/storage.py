@@ -1,0 +1,32 @@
+from __future__ import annotations
+
+import mimetypes
+import uuid
+from pathlib import Path
+from urllib.parse import urlparse
+
+import requests
+
+
+def download_image(image_url: str, timeout: int = 20) -> tuple[bytes, str | None]:
+    response = requests.get(image_url, timeout=timeout)
+    response.raise_for_status()
+    content_type = response.headers.get("Content-Type")
+    return response.content, content_type
+
+
+def build_filename(image_url: str, content_type: str | None) -> str:
+    suffix = None
+    if content_type:
+        suffix = mimetypes.guess_extension(content_type.split(";", 1)[0].strip())
+    if not suffix:
+        suffix = Path(urlparse(image_url).path).suffix or ".img"
+    return f"{uuid.uuid4().hex}{suffix}"
+
+
+def save_bytes(target_folder: str | Path, filename: str, data: bytes) -> Path:
+    folder = Path(target_folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    file_path = folder / filename
+    file_path.write_bytes(data)
+    return file_path
