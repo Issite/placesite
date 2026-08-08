@@ -28,6 +28,7 @@ Creates a new image entry and queues it for inclusion in the composite.
 
 #### Request body
 
+- For JSON submissions:
 - image_url: URL of the image to download
 - xpos: horizontal position of the image in the composite
 - ypos: vertical position of the image in the composite
@@ -37,6 +38,20 @@ Creates a new image entry and queues it for inclusion in the composite.
 - relative_height: optional relative height value
 - absolute_width: optional absolute width value
 - absolute_height: optional absolute height value
+
+- For multipart form submissions:
+- image: uploaded image file
+- xpos: horizontal position of the image in the composite
+- ypos: vertical position of the image in the composite
+- width: optional width override (relative or absolute depending on your implementation)
+- height: optional height override (relative or absolute depending on your implementation)
+- relative_width: optional relative width value
+- relative_height: optional relative height value
+- absolute_width: optional absolute width value
+- absolute_height: optional absolute height value
+
+When a file is uploaded, the server stores the file bytes directly and records
+the image source as an `upload://...` reference.
 
 #### Authentication
 
@@ -96,13 +111,15 @@ python -m pytest
 
 ## Standalone submit script
 
-You can post an image URL without installing any extra packages by using the
-included stdlib script:
+You can either upload a local image file or post an image URL without
+installing any extra packages by using the included stdlib script:
 
 ```bash
 export PLACESITE_API_KEY=your-api-key
-python post_image.py https://example.com/image.png --xpos 0 --ypos 0
+python post_image.py ./example.png --xpos 0 --ypos 0
 ```
+
+If you still want the old URL flow, pass a URL or use `--image-url`.
 
 The endpoint defaults to `http://127.0.0.1:5000/images`, but you can override
 it with `--endpoint` or `PLACESITE_ENDPOINT`.

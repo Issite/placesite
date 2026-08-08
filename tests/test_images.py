@@ -75,6 +75,44 @@ def test_create_image_entry_and_refreshes_composite(
         assert composite_path(app).exists()
 
 
+def test_create_image_entry_accepts_multipart_upload(
+    client,
+    app,
+    user,
+    monkeypatch,
+):
+    """Multipart uploads should store the file without downloading from a URL."""
+    def unexpected_download(_image_url: str):
+        raise AssertionError("download_image should not be called for uploads")
+
+    monkeypatch.setattr("placesite.routes.download_image", unexpected_download)
+
+    response = client.post(
+        "/images",
+        data={
+            "image": (BytesIO(make_png_bytes()), "local-image.png"),
+            "xpos": "4",
+            "ypos": "5",
+        },
+        headers={
+            "X-API-Key": "secret-key",
+        },
+        content_type="multipart/form-data",
+    )
+
+    assert response.status_code == 201
+
+    with app.app_context():
+        payload = response.get_json()
+        entry = db.session.get(ImageEntry, payload["id"])
+        assert entry is not None
+        assert entry.image_url == "upload://local-image.png"
+        assert entry.xpos == 4
+        assert entry.ypos == 5
+        assert Path(entry.file_path).exists()
+        assert composite_path(app).exists()
+
+
 def test_composite_places_images_at_top_left_corner(
     client,
     app,

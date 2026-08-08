@@ -80,21 +80,42 @@ def _coerce_float_field(payload: dict, field_name: str) -> float | None:
         abort(400, description=f"Field {field_name} must be numeric.")
 
 
+def _payload_and_upload() -> tuple[dict, object | None]:
+    """Read request data from JSON or multipart form submissions.
+
+    Returns a tuple of the parsed form payload and an uploaded file object when
+    the request includes a multipart image file named `image`.
+    """
+    if request.files:
+        return request.form.to_dict(), request.files.get("image")
+    return request.get_json(silent=True) or {}, None
+
+
 @api.post("/images")
 def create_image_entry() -> tuple[dict, int]:
     """Create a new ImageEntry from a JSON payload and refresh composite.
 
     Expects JSON containing `image_url`, `xpos`, `ypos` and optional sizing
-    fields. Downloads the image, saves it to the upload folder, creates a
-    database entry, regenerates the composite, and returns the created
-    resource representation with HTTP 201.
+    fields, or multipart form data containing an `image` upload and placement
+    fields. Downloads or stores the image, saves it to the upload folder,
+    creates a database entry, regenerates the composite, and returns the
+    created resource representation with HTTP 201.
     """
     user = _require_user()
-    payload = request.get_json(silent=True) or {}
+    payload, uploaded_file = _payload_and_upload()
 
-    image_url = payload.get("image_url")
-    if not image_url:
-        abort(400, description="Missing required field: image_url.")
+    if uploaded_file is not None:
+        if not uploaded_file.filename:
+            abort(400, description="Missing uploaded filename.")
+        image_bytes = uploaded_file.read()
+        content_type = uploaded_file.mimetype or uploaded_file.content_type
+        image_source = payload.get("image_url") or f"upload://{uploaded_file.filename}"
+    else:
+        image_source = payload.get("image_url")
+        if not image_source:
+            abort(400, description="Missing required field: image_url.")
+
+        image_bytes, content_type = download_image(image_source)
 
     xpos = _coerce_int_field(payload, "xpos", required=True)
     ypos = _coerce_int_field(payload, "ypos", required=True)
@@ -105,14 +126,13 @@ def create_image_entry() -> tuple[dict, int]:
     relative_width = _coerce_float_field(payload, "relative_width")
     relative_height = _coerce_float_field(payload, "relative_height")
 
-    image_bytes, content_type = download_image(image_url)
-    filename = build_filename(image_url, content_type)
+    filename = build_filename(str(image_source), content_type)
     upload_folder = current_app.config["UPLOAD_FOLDER"]
     file_path = save_bytes(upload_folder, filename, image_bytes)
 
     image_entry = ImageEntry(
         user_id=user.id,
-        image_url=image_url,
+        image_url=str(image_source),
         file_path=str(file_path),
         xpos=xpos,
         ypos=ypos,
