@@ -78,6 +78,7 @@ def test_create_image_entry_and_refreshes_composite(
 def test_composite_places_images_at_top_left_corner(
     client,
     app,
+    user,
     monkeypatch,
 ):
     """Composite output should place the first image at its configured offset."""
@@ -95,6 +96,8 @@ def test_composite_places_images_at_top_left_corner(
         },
     )
 
+    assert user.username == "tester"
+
     composite = read_composite_image(app)
 
     assert composite.size == (6, 7)
@@ -106,6 +109,7 @@ def test_composite_places_images_at_top_left_corner(
 def test_composite_preserves_aspect_ratio_for_one_sided_absolute_size(
     client,
     app,
+    user,
     monkeypatch,
 ):
     """A single absolute dimension should preserve the source aspect ratio."""
@@ -128,6 +132,8 @@ def test_composite_preserves_aspect_ratio_for_one_sided_absolute_size(
         },
     )
 
+    assert user.username == "tester"
+
     composite = read_composite_image(app)
 
     assert composite.size == (8, 4)
@@ -137,6 +143,7 @@ def test_composite_preserves_aspect_ratio_for_one_sided_absolute_size(
 def test_composite_stretches_when_both_absolute_dimensions_are_set(
     client,
     app,
+    user,
     monkeypatch,
 ):
     """Two absolute dimensions should force the image to stretch."""
@@ -160,6 +167,8 @@ def test_composite_stretches_when_both_absolute_dimensions_are_set(
         },
     )
 
+    assert user.username == "tester"
+
     composite = read_composite_image(app)
 
     assert composite.size == (8, 10)
@@ -169,6 +178,7 @@ def test_composite_stretches_when_both_absolute_dimensions_are_set(
 def test_composite_preserves_aspect_ratio_for_one_sided_relative_size(
     client,
     app,
+    user,
     monkeypatch,
 ):
     """A single relative dimension should preserve the source aspect ratio."""
@@ -190,6 +200,8 @@ def test_composite_preserves_aspect_ratio_for_one_sided_relative_size(
             "X-API-Key": "secret-key",
         },
     )
+
+    assert user.username == "tester"
 
     composite = read_composite_image(app)
 
