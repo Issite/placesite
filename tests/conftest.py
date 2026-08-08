@@ -49,4 +49,6 @@ def user(app):
         account.set_api_key("secret-key")
         db.session.add(account)
         db.session.commit()
-        return account
+        db.session.refresh(account)
+        yield account
+        db.session.remove()
